@@ -30,21 +30,84 @@ button,.wa{display:block;width:100%;border:0;border-radius:12px;padding:14px;fon
 <section class="card"><h2>Form Pemesanan</h2><label for="username">Username Roblox</label><input id="username" type="text" placeholder="Masukkan username" required maxlength="40" autocomplete="off"><label for="display">Display Name</label><input id="display" type="text" placeholder="Masukkan display name" required maxlength="40" autocomplete="off"><label for="orderRobux">Jumlah Robux</label><input id="orderRobux" type="number" min="1" step="1" placeholder="Masukkan jumlah Robux" inputmode="numeric" required><div class="result"><span>Perkiraan total</span><strong id="orderPrice">Rp0</strong></div><a class="wa" id="orderButton" href="https://wa.me/6282151057313" target="_blank" rel="noopener">ORDER VIA WHATSAPP</a></section>
 <section class="card hidden" id="adminPanel"><h2>Admin Rate</h2><div id="loginArea"><label for="adminEmail">Email admin</label><input id="adminEmail" type="email" placeholder="Email admin" autocomplete="username"><label for="adminPassword">Password admin</label><input id="adminPassword" type="password" placeholder="Password admin" autocomplete="current-password"><button id="loginButton">Login Admin</button><div id="loginStatus" class="status"></div></div><div id="adminArea" class="hidden"><label for="newRate">Rate baru (Rupiah per Robux)</label><input id="newRate" type="number" min="1" step="1" placeholder="Contoh: 140"><button id="saveRate">Simpan Rate</button><button class="secondary" id="logoutButton">Keluar Admin</button><div id="adminStatus" class="status"></div></div><div class="note">Perubahan rate dibatasi oleh Firebase Authentication dan Database Rules.</div></section>
 <footer>© NAESTO ROBUX • MADE WITH CARE</footer></main>
+
+<!-- Jika URL memakai #admin, tampilkan area login segera, tanpa menunggu Firebase. -->
+<script>
+(function(){
+  const isAdminRoute = window.location.hash.toLowerCase() === "#admin";
+  if (isAdminRoute) {
+    const panel = document.getElementById("adminPanel");
+    const login = document.getElementById("loginArea");
+    if (panel) panel.classList.remove("hidden");
+    if (login) login.classList.remove("hidden");
+  }
+})();
+</script>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBjP52Q4HS8fsnGwxziX1yY2v2j-epC9gU",authDomain:"naestoo-e8080.firebaseapp.com",databaseURL:"https://naestoo-e8080-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"naestoo-e8080",storageBucket:"naestoo-e8080.firebasestorage.app",messagingSenderId:"25182393855",appId:"1:25182393855:web:7035688c1d7eba800b43ca",measurementId:"G-TJRZJ41KWL"};
 const ADMIN_UID="A1evvvzf3SXxrZQetJEnSS5uktg1",WHATSAPP_NUMBER="6282151057313";
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.database();let currentRate=140;
 const rupiah=n=>"Rp"+Math.max(0,Math.floor(n||0)).toLocaleString("id-ID");
-function updateAdminVisibility(user){const route=location.hash==="#admin",admin=!!user&&user.uid===ADMIN_UID;document.getElementById("adminPanel").classList.toggle("hidden",!route);document.getElementById("loginArea").classList.toggle("hidden",!route||admin);document.getElementById("adminArea").classList.toggle("hidden",!route||!admin);if(admin)document.getElementById("newRate").value=currentRate}
+
+function updateAdminVisibility(user){
+  const route=window.location.hash.toLowerCase()==="#admin";
+  const isAuthorizedAdmin=!!user&&user.uid===ADMIN_UID;
+  const panel=document.getElementById("adminPanel");
+  const login=document.getElementById("loginArea");
+  const admin=document.getElementById("adminArea");
+  panel.classList.toggle("hidden",!route);
+  login.classList.toggle("hidden",!route||isAuthorizedAdmin);
+  admin.classList.toggle("hidden",!route||!isAuthorizedAdmin);
+  if(isAuthorizedAdmin) document.getElementById("newRate").value=currentRate;
+}
 window.addEventListener("hashchange",()=>updateAdminVisibility(auth.currentUser));
-function updateOrderLink(){const username=document.getElementById("username").value.trim(),display=document.getElementById("display").value.trim(),amount=Number(document.getElementById("orderRobux").value)||0;const message=["Halo Naesto,mau order robux","Rate : R"+currentRate.toLocaleString("id-ID"),"Username : "+username,"Display Name : "+display,"Robux : "+amount,"Total : "+rupiah(amount*currentRate)].join("\n");document.getElementById("orderButton").href="https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(message)}
-function updateCalculations(){const amount=Number(document.getElementById("robux").value)||0,budget=Number(document.getElementById("budget").value)||0,order=Number(document.getElementById("orderRobux").value)||0;document.getElementById("priceResult").textContent=rupiah(amount*currentRate);document.getElementById("budgetResult").textContent=Math.floor(budget/currentRate).toLocaleString("id-ID")+" Robux";document.getElementById("orderPrice").textContent=rupiah(order*currentRate);updateOrderLink()}
+
+function updateOrderLink(){
+  const username=document.getElementById("username").value.trim(),display=document.getElementById("display").value.trim(),amount=Number(document.getElementById("orderRobux").value)||0;
+  const message=["Halo Naesto,mau order robux","Rate : R"+currentRate.toLocaleString("id-ID"),"Username : "+username,"Display Name : "+display,"Robux : "+amount,"Total : "+rupiah(amount*currentRate)].join("\n");
+  document.getElementById("orderButton").href="https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(message);
+}
+function updateCalculations(){
+  const amount=Number(document.getElementById("robux").value)||0,budget=Number(document.getElementById("budget").value)||0,order=Number(document.getElementById("orderRobux").value)||0;
+  document.getElementById("priceResult").textContent=rupiah(amount*currentRate);
+  document.getElementById("budgetResult").textContent=Math.floor(budget/currentRate).toLocaleString("id-ID")+" Robux";
+  document.getElementById("orderPrice").textContent=rupiah(order*currentRate);
+  updateOrderLink();
+}
 ["robux","budget","orderRobux","username","display"].forEach(id=>document.getElementById(id).addEventListener("input",updateCalculations));
-document.getElementById("orderButton").addEventListener("click",e=>{const fields=["username","display","orderRobux"].map(id=>document.getElementById(id)),empty=fields.find(f=>!f.value.trim());if(empty){e.preventDefault();empty.setCustomValidity("Kolom ini wajib diisi.");empty.reportValidity();empty.addEventListener("input",()=>empty.setCustomValidity(""),{once:true});return}const amount=Number(document.getElementById("orderRobux").value);if(!Number.isInteger(amount)||amount<1){e.preventDefault();const f=document.getElementById("orderRobux");f.setCustomValidity("Jumlah Robux harus berupa angka bulat minimal 1.");f.reportValidity();f.addEventListener("input",()=>f.setCustomValidity(""),{once:true})}});
-db.ref("rate").on("value",s=>{const v=Number(s.val());if(Number.isFinite(v)&&v>0)currentRate=v;document.getElementById("rateLabel").textContent="R"+currentRate.toLocaleString("id-ID");updateCalculations()},err=>console.error("Gagal membaca rate:",err));
-document.getElementById("loginButton").addEventListener("click",async()=>{const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("adminPassword").value,status=document.getElementById("loginStatus");if(!email||!password){status.textContent="Isi email dan password admin.";return}status.textContent="Sedang masuk...";try{const c=await auth.signInWithEmailAndPassword(email,password);if(c.user.uid!==ADMIN_UID){await auth.signOut();status.textContent="Akun ini bukan admin yang diizinkan.";return}status.textContent="Login berhasil."}catch(err){status.textContent="Login gagal: "+err.message}});
-auth.onAuthStateChanged(updateAdminVisibility);
-document.getElementById("saveRate").addEventListener("click",async()=>{const value=Number(document.getElementById("newRate").value),status=document.getElementById("adminStatus");if(!Number.isInteger(value)||value<=0){status.textContent="Masukkan rate berupa angka bulat yang valid.";return}status.textContent="Menyimpan...";try{await db.ref("rate").set(value);status.textContent="Rate berhasil diperbarui untuk semua pengunjung."}catch(err){status.textContent="Gagal menyimpan: "+err.message}});
-document.getElementById("logoutButton").addEventListener("click",()=>auth.signOut());updateCalculations();
+document.getElementById("orderButton").addEventListener("click",e=>{
+  const fields=["username","display","orderRobux"].map(id=>document.getElementById(id)),empty=fields.find(f=>!f.value.trim());
+  if(empty){e.preventDefault();empty.setCustomValidity("Kolom ini wajib diisi.");empty.reportValidity();empty.addEventListener("input",()=>empty.setCustomValidity(""),{once:true});return}
+  const amount=Number(document.getElementById("orderRobux").value);
+  if(!Number.isInteger(amount)||amount<1){e.preventDefault();const f=document.getElementById("orderRobux");f.setCustomValidity("Jumlah Robux harus berupa angka bulat minimal 1.");f.reportValidity();f.addEventListener("input",()=>f.setCustomValidity(""),{once:true})}
+});
+db.ref("rate").on("value",s=>{
+  const v=Number(s.val());if(Number.isFinite(v)&&v>0)currentRate=v;
+  document.getElementById("rateLabel").textContent="R"+currentRate.toLocaleString("id-ID");updateCalculations();
+},err=>console.error("Gagal membaca rate:",err));
+
+document.getElementById("loginButton").addEventListener("click",async()=>{
+  const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("adminPassword").value,status=document.getElementById("loginStatus");
+  if(!email||!password){status.textContent="Isi email dan password admin.";return}
+  status.textContent="Sedang masuk...";
+  try{
+    const c=await auth.signInWithEmailAndPassword(email,password);
+    if(c.user.uid!==ADMIN_UID){await auth.signOut();status.textContent="Akun ini bukan admin yang diizinkan.";return}
+    status.textContent="Login berhasil.";
+  }catch(err){status.textContent="Login gagal: "+err.message}
+});
+auth.onAuthStateChanged(user=>updateAdminVisibility(user));
+
+document.getElementById("saveRate").addEventListener("click",async()=>{
+  const value=Number(document.getElementById("newRate").value),status=document.getElementById("adminStatus");
+  if(!Number.isInteger(value)||value<=0){status.textContent="Masukkan rate berupa angka bulat yang valid.";return}
+  status.textContent="Menyimpan...";
+  try{await db.ref("rate").set(value);status.textContent="Rate berhasil diperbarui untuk semua pengunjung."}
+  catch(err){status.textContent="Gagal menyimpan: "+err.message}
+});
+document.getElementById("logoutButton").addEventListener("click",()=>auth.signOut());
+updateCalculations();
+updateAdminVisibility(auth.currentUser);
 </script></body></html>
